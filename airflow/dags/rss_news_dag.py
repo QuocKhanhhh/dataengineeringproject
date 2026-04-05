@@ -1,7 +1,7 @@
 from urllib.parse import urlparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from airflow import DAG
-from airflow.operators.python_operator import PythonOperator
+from airflow.operators.python import PythonOperator  # đổi import path
 
 from dags_config import Config as config
 from custom_operators import (
@@ -35,15 +35,21 @@ def export_events(config, rss_feed, language, dag):
 
 
 def create_dag(dag_id, interval, config, language, rss_feeds):
+    default_args = {
+        'owner': 'airflow',
+        'retries': 3,
+        'retry_delay': timedelta(minutes=2),
+    }
+    
     with DAG(
         dag_id=dag_id,
+        default_args=default_args,    # Đưa vào đây
         description=f"Scrape latest ({language}) sport RSS feeds",
-        schedule_interval=interval,
-        start_date=datetime(2020, 1, 1),
+        schedule=interval,
+        start_date=datetime(2024, 1, 1),
         catchup=False,
         is_paused_upon_creation=False
     ) as dag:
-
         start = PythonOperator(
             task_id="starting_pipeline",
             python_callable=dummy_callable,
@@ -52,7 +58,7 @@ def create_dag(dag_id, interval, config, language, rss_feeds):
         )
 
         proxypool = ProxyPoolOperator(
-            task_id="updating_proxypoool",
+            task_id="updating_proxypool",  # typo: proxypoool → proxypool
             proxy_webpage=config.PROXY_WEBPAGE,
             number_of_proxies=config.NUMBER_OF_PROXIES,
             testing_url=config.TESTING_URL,
@@ -74,7 +80,9 @@ def create_dag(dag_id, interval, config, language, rss_feeds):
             dag=dag
         )
 
-        start >> proxypool >> events >> finish
+        start >> proxypool >> events
+        for event_task in events:
+            event_task >> finish
 
     return dag
 

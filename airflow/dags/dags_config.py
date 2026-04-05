@@ -16,7 +16,7 @@ class Config:
 
     MAX_WORKERS = 50
 
-    NUMBER_OF_PROXIES = 50
+    NUMBER_OF_PROXIES = 100
 
     RSS_FEEDS = {
         "en": [
@@ -41,7 +41,12 @@ class Config:
         "de": [
             "https://www.spox.com/pub/rss/sport-media.xml",
             "https://www.dfb.de/news/rss/feed/"
-        ]
+        ],
+        "vi": [
+        "https://vnexpress.net/rss/tin-moi-nhat.rss",
+        "https://tuoitre.vn/rss/tin-moi-nhat.rss",
+        "https://thanhnien.vn/rss/home.rss"
+    ]
     }
 
     BOOTSTRAP_SERVERS = ["kafka:9092"]
@@ -51,6 +56,6 @@ class Config:
     VALIDATOR_CONFIG = {
         "description_length": 10,
         "languages": [
-            "en", "pl", "es", "de"
+            "en", "pl", "es", "de","vi"
         ]
     }

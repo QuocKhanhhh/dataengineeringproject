@@ -1,7 +1,9 @@
-FROM minio/minio:RELEASE.2021-01-08T21-18-21Z
+FROM minio/minio:RELEASE.2024-06-04T19-20-08Z
 
-COPY create_default_bucket.sh .
+COPY --from=minio/mc:RELEASE.2024-05-24T09-08-49Z /usr/bin/mc /usr/local/bin/mc
 
-RUN chmod +x ./create_default_bucket.sh
+COPY create_default_bucket.sh /usr/local/bin/create_default_bucket.sh
 
-ENTRYPOINT [ "./create_default_bucket.sh" ]
+RUN chmod +x /usr/local/bin/create_default_bucket.sh
+
+ENTRYPOINT ["sh", "/usr/local/bin/create_default_bucket.sh"]

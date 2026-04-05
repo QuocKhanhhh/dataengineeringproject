@@ -9,15 +9,17 @@ class Logger:
             self._init_default_register()
 
     def _init_default_register(self):
-        logger = logging.getLogger()
-        logger.setLevel(logging.INFO)
         Logger.__register = True
-        logging.info("Logger initialized")
 
     def get_logger(self, filename):
-        return logging.getLogger(filename)
+        logger = logging.getLogger(filename)
+        if not logger.handlers:
+            logger.setLevel(logging.INFO)
+        return logger
 
 
 def log(cls):
-    cls.logger = Logger().get_logger(cls.__name__)
+    from airflow.models.baseoperator import BaseOperator
+    if not issubclass(cls, BaseOperator):
+        cls.logger = Logger().get_logger(cls.__name__)
     return cls

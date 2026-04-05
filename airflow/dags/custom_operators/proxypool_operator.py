@@ -8,12 +8,11 @@ from proxypool import (
 )
 
 from airflow.models.baseoperator import BaseOperator
-from airflow.utils.decorators import apply_defaults
 
 
 class ProxyPoolOperator(BaseOperator):
 
-    @apply_defaults
+    # bỏ @apply_defaults
     def __init__(
             self,
             proxy_webpage,
@@ -31,25 +30,27 @@ class ProxyPoolOperator(BaseOperator):
         self.redis_config = redis_config
         self.redis_key = redis_key
 
-    @retry(5)
+    
     def execute(self, context):
+        self.log.info(f"Fetching proxies from: {self.proxy_webpage}")
         proxy_scraper = ProxyPoolScraper(self.proxy_webpage)
         proxy_validator = ProxyPoolValidator(self.testing_url)
-        proxy_stream = proxy_scraper.get_proxy_stream(self.number_of_proxies)
-
+        
+        # Lấy danh sách proxy thô
+        proxy_stream = list(proxy_scraper.get_proxy_stream(self.number_of_proxies))
+        
+        if not proxy_stream:
+            raise ValueError(f"Không thể lấy dữ liệu từ {self.proxy_webpage}")
+        self.log.info(f"Validating {len(proxy_stream)} proxies...")
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
-            results = executor.map(
-                proxy_validator.validate_proxy, proxy_stream
-            )
-            valid_proxies = filter(lambda x: x.is_valid is True, results)
-            sorted_valid_proxies = sorted(
-                valid_proxies, key=lambda x: x.health, reverse=True
-            )
+            results = list(executor.map(proxy_validator.validate_proxy, proxy_stream))
+            
+        valid_proxies = [r for r in results if r.is_valid]
+        if not valid_proxies:
+            raise ValueError("Không tìm thấy proxy nào còn sống sau khi validate.")
+        valid_proxies.sort(key=lambda x: x.health, reverse=True)
+        
 
         with RedisProxyPoolClient(self.redis_key, self.redis_config) as client:
-            client.override_existing_proxies(
-                [
-                    json.dumps(record.proxy)
-                    for record in sorted_valid_proxies[:5]
-                ]
-            )
+            proxy_data = [json.dumps(p.proxy) for p in valid_proxies[:10]]
+            client.override_proxies(proxy_data)

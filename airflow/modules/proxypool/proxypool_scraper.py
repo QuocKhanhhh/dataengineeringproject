@@ -33,22 +33,28 @@ class ProxyPoolScraper:
 
     def get_proxy_stream(self, limit):
         raw_records = self.extract_table_raw_records()
-        clean_records = list(
-            map(self._clear_up_record, raw_records)
-        )
-        for record in clean_records[:limit]:
-            self.logger.info(f"Proxy record: {record}")
-            if record:
-                yield ProxyRecord(*record)
+        count = 0
+        for raw in raw_records:
+            if count >= limit: break
+            record_data = self._clear_up_record(raw)
+            if len(record_data) >= 8:
+                count += 1
+                yield ProxyRecord(*record_data[:8])
 
     def extract_table_raw_records(self):
         content = self.parser.get_content()
-        soup_object = BeautifulSoup(content, self.bs_parser)
-        return (
-            soup_object
-            .find(id="list")
-            .find_all("tr")
-        )
+        if content is None:
+            self.logger.error("Không thể lấy nội dung từ nguồn proxy.")
+            return []
+        
+        soup = BeautifulSoup(content, self.bs_parser)
+        table = soup.find("table", class_="table") or soup.find("table")
+        
+        if not table:
+            self.logger.error("Không tìm thấy bảng proxy trên trang web.")
+            return []
+
+        return table.find("tbody").find_all("tr")
 
     def _clear_up_record(self, raw_record):
         return [

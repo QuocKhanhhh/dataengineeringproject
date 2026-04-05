@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from parser import WebParser
 from log import log
 
-
 @dataclass(frozen=True)
 class ProxyStatus:
     proxy: str

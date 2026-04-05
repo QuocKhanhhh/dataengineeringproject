@@ -9,17 +9,23 @@ class RetryOnException:
 
     def __call__(self, function):
         functools.update_wrapper(self, function)
+        initial_retries = self._retries  
 
         def wrapper(*args, **kwargs):
-            self.logger.info(f"Retries: {self._retries}")
-            while self._retries != 0:
+            retries = initial_retries
+            self.logger.info(f"Calling {function.__name__}, retries: {retries}")
+            last_exception = None
+            while retries > 0:
                 try:
                     return function(*args, **kwargs)
-                    self._retries = 0
                 except Exception as err:
-                    self.logger.info(f"Error occured: {err}")
-                    self._retries -= 1
-                    self._raise_on_condition(self._retries, err)
+                    last_exception = err
+                    retries -= 1
+                    self.logger.info(
+                        f"Error in {function.__name__}: {err}. "
+                        f"Retries left: {retries}"
+                    )
+            raise last_exception
         return wrapper
 
     def _raise_on_condition(self, retries, exception):

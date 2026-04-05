@@ -1,31 +1,29 @@
 #!/bin/sh
 
 /etc/confluent/docker/run &
-echo -e "Waiting for Kafka to start listening on localhost"
 
+echo "Waiting for Kafka broker to be ready..."
 START_TIMEOUT=600
-start_timeout_exceeded=false
 count=0
 step=10
-while netstat -lnt | awk '$4 ~ /:'"9092"'$/ {exit 1}'; do
-    echo "Waiting for Kafka to be ready"
-    sleep $step;
+
+until kafka-topics --bootstrap-server localhost:9092 --list > /dev/null 2>&1; do
+    echo "Kafka not ready yet, waiting..."
+    sleep $step
     count=$((count + step))
-    if [ $count -eq $START_TIMEOUT ]; then
-        start_timeout_exceeded=true
-        break
+    if [ $count -ge $START_TIMEOUT ]; then
+        echo "Timed out waiting for Kafka after ${START_TIMEOUT}s"
+        exit 1
     fi
 done
 
-if $start_timeout_exceeded; then
-    echo "Not able to auto-create topic (waited for $START_TIMEOUT sec)"
-    exit 1
-fi
-
-kafka-topics --create --if-not-exists \
-    --zookeeper $KAFKA_ZOOKEEPER_CONNECT \
+echo "Kafka is ready. Creating topic: $DEFAULT_TOPIC"
+kafka-topics --create \
+    --if-not-exists \
+    --bootstrap-server localhost:9092 \
     --partitions 1 \
     --replication-factor 1 \
-    --topic $DEFAULT_TOPIC
+    --topic "$DEFAULT_TOPIC"
 
+echo "Topic $DEFAULT_TOPIC created"
 sleep infinity

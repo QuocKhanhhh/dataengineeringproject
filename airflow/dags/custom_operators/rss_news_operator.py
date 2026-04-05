@@ -8,13 +8,12 @@ from rss_news import (
 )
 
 from airflow.models.baseoperator import BaseOperator
-from airflow.utils.decorators import apply_defaults
 
 
-@log
+
 class RSSNewsOperator(BaseOperator):
 
-    @apply_defaults
+    # bỏ @apply_defaults
     def __init__(
             self,
             validator_config,
@@ -40,18 +39,28 @@ class RSSNewsOperator(BaseOperator):
         producer = NewsProducer(self.rss_feed, self.language)
         redis = RedisProxyPoolClient(self.redis_key, self.redis_config)
 
-        with NewsExporter(self.bootstrap_servers) as exporter:
-            proxy = redis.get_proxy()
-            self.logger.info(proxy)
-            try:
-                for news in producer.get_news_stream(proxy):
-                    self.logger.info(news)
-                    validator.validate_news(news)
-                    exporter.export_news_to_broker(
-                        self.topic,
-                        news.as_dict()
-                    )
-            except Exception as err:
-                redis.lpop_proxy()
-                self.logger.error(f"Exception: {err}")
-                raise err
+        with RedisProxyPoolClient(self.redis_key, self.redis_config) as redis_client:
+            with NewsExporter(self.bootstrap_servers) as exporter:
+                proxy = redis_client.get_proxy()
+                self.log.info(f"Using proxy: {proxy}")
+                
+                try:
+                    # Bắt đầu cào dữ liệu
+                    news_found = False
+                    for news in producer.get_news_stream(proxy):
+                        news_found = True
+                        self.log.info(f"Processing: {news.title}")
+                        validator.validate_news(news)
+                        exporter.export_news_to_broker(
+                            self.topic,
+                            news.as_dict()
+                        )
+                    
+                    if not news_found:
+                        self.log.warning("No news found in this RSS feed.")
+
+                except Exception as err:
+                    # Nếu lỗi do kết nối, xóa proxy hỏng khỏi danh sách
+                    self.log.error(f"Scraping failed: {err}")
+                    redis_client.lpop_proxy()
+                    raise err

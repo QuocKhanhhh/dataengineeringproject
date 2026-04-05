@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework.authtoken',
-    'rest_framework_swagger',
+    'drf_yasg',
     'django_elasticsearch_dsl',
     'django_elasticsearch_dsl_drf',
     'users',
@@ -83,16 +83,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'djongo',
-        'ENFORCE_SCHEMA': True,
-        'LOGGING': {
-            'version': 1,
-            'loggers': {
-                'djongo': {
-                    'level': 'DEBUG',
-                    'propogate': False,                  
-                }
-            },
-            },
+        'ENFORCE_SCHEMA': False,
         'NAME': 'rss_news',
         'CLIENT': {
             'host': os.environ['MONGO_HOST'],
@@ -180,3 +171,5 @@ SWAGGER_SETTINGS = {
 LOGIN_URL='user/register/'
 
 AUTH_USER_MODEL = 'users.UserModel'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField' 
