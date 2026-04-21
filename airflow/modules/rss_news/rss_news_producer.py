@@ -58,19 +58,7 @@ class NewsFormatter:
         self.default_author = "Unknown"
 
     def format_entry(self, entry):
-        # try:    
-        #     description = self.format_description(entry)
-        #     return News(
-        #         self.construct_id(entry.title),
-        #         entry.title,
-        #         entry.link,
-        #         self.unify_date(entry.pub_date),
-        #         description,
-        #         self.assign_author(entry.author),
-        #         self.language
-        #     )
-        # except Exception:
-        #     return None
+
         try:
             # Sử dụng getattr để tránh lỗi AttributeError nếu feed thiếu trường
             title = getattr(entry, 'title', 'No Title')

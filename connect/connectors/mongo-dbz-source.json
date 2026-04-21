@@ -2,15 +2,12 @@
   "name": "mongo-dbz-source",
   "config": {
       "connector.class": "io.debezium.connector.mongodb.MongoDbConnector",
-      "tasks.max": "1",
-      "mongodb.connection.string": "mongodb://rss_news:rss_news@mongo:27017/?replicaSet=rs0",
-      "mongodb.name": "news",
-      "database.include.list": "rss_news",
-      "key.converter": "org.apache.kafka.connect.json.JsonConverter",
-      "value.converter": "org.apache.kafka.connect.json.JsonConverter",
-      "value.converter.schemas.enable": false,
+      "mongodb.connection.string": "mongodb://admin:admin_password@mongo:27017/?replicaSet=rs0&authSource=admin",
+      "topic.prefix": "news",
+      "database.include.list": "news,rss_news",
+      "collection.include.list": "news.rss_news,rss_news.rss_news",
       "transforms": "mongoflatten",
       "transforms.mongoflatten.type": "io.debezium.connector.mongodb.transforms.ExtractNewDocumentState",
-      "transforms.mongoflatten.drop.tombstones": false
+      "value.converter.schemas.enable": false
   }
 }

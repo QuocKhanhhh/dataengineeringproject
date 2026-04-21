@@ -16,7 +16,7 @@ class Config:
 
     MAX_WORKERS = 50
 
-    NUMBER_OF_PROXIES = 100
+    NUMBER_OF_PROXIES = 200
 
     RSS_FEEDS = {
         "en": [
